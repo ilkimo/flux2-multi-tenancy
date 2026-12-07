@@ -1,0 +1,41 @@
+# Creates GitLab's buckets on the RustFS from services/rustfs. Idempotent.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gitlab-buckets
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: create
+          image: docker.io/amazon/aws-cli:2.42.1
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              aws configure set default.s3.addressing_style path
+              for b in git-lfs gitlab-artifacts gitlab-backups gitlab-ci-secure-files \
+                gitlab-dependency-proxy gitlab-mr-diffs gitlab-packages gitlab-pages \
+                gitlab-terraform-state gitlab-uploads registry runner-cache tmp \
+                gitlab-agent-plan-content gitlab-ci-catalog-bundles; do
+                aws s3api head-bucket --bucket "$b" 2>/dev/null || aws s3api create-bucket --bucket "$b"
+              done
+              aws s3 ls
+          env:
+            - name: AWS_ENDPOINT_URL
+              value: http://rustfs:9000
+            - name: AWS_REGION
+              value: us-east-1
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-auth
+                  key: accesskey
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-auth
+                  key: secretkey

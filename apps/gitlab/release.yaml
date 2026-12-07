@@ -1,0 +1,103 @@
+# GitLab CE on external services: CloudNativePG Cluster "gitlab-pg", Valkey and
+# RustFS from services/, cert-manager and Traefik from infrastructure/.
+# Expects the Secrets gitlab-pg-app, valkey-auth, gitlab-rails-storage,
+# registry-storage and storage-config, and a ConfigMap gitlab-values.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gitlab
+spec:
+  # Secret names such as gitlab-rails-secret depend on it.
+  releaseName: gitlab
+  interval: 1h
+  timeout: 30m
+  chart:
+    spec:
+      chart: gitlab
+      version: 10.5.4
+      sourceRef:
+        kind: HelmRepository
+        name: gitlab
+      interval: 24h
+  install:
+    remediation:
+      retries: 0
+  # A rollback after database migrations would leave the code older than the schema.
+  upgrade:
+    remediation:
+      retries: 0
+  values:
+    global:
+      edition: ce
+      gatewayApi:
+        enabled: false
+        installEnvoy: false
+        configureCertmanager: false
+      ingress:
+        enabled: true
+        provider: traefik
+        class: traefik
+        configureCertmanager: false
+      traefik:
+        apiVersion: traefik.io/v1alpha1
+      kas:
+        enabled: false
+      minio:
+        enabled: false
+      psql:
+        host: gitlab-pg-rw
+        port: 5432
+        database: gitlabhq_production
+        username: gitlab
+        password:
+          secret: gitlab-pg-app
+          key: password
+      redis:
+        host: valkey
+        port: 6379
+        auth:
+          enabled: true
+          secret: valkey-auth
+          key: password
+      registry:
+        bucket: registry
+      appConfig:
+        incomingEmail:
+          enabled: false
+        object_store:
+          enabled: true
+          connection:
+            secret: gitlab-rails-storage
+            key: connection
+    installCertmanager: false
+    certmanager-issuer:
+      enabled: false
+    nginx-ingress:
+      enabled: false
+    traefik:
+      install: false
+    gitlab-runner:
+      install: false
+    prometheus:
+      install: false
+    postgresql:
+      install: false
+    redis:
+      install: false
+    registry:
+      storage:
+        secret: registry-storage
+        key: config
+    gitlab:
+      toolbox:
+        backups:
+          objectStorage:
+            config:
+              secret: storage-config
+              key: config
+  valuesFrom:
+    - kind: ConfigMap
+      name: gitlab-values
+    - kind: Secret
+      name: gitlab-secret-values
+      optional: true
