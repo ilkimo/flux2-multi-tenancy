@@ -40,7 +40,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: rustfs
-          image: docker.io/rustfs/rustfs:1.0.6
+          image: docker.io/rustfs/rustfs:1.0.7
           env:
             - name: RUSTFS_ACCESS_KEY
               valueFrom:
