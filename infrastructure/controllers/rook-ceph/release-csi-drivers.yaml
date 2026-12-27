@@ -1,0 +1,57 @@
+# Required since Rook 1.20. Keep the version equal to the ceph-csi-operator
+# dependency in the rook-ceph chart. Values from Rook's deploy/charts/ceph-csi-drivers.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ceph-csi-drivers
+  namespace: rook-ceph
+spec:
+  dependsOn:
+    - name: rook-ceph
+  interval: 1h
+  chart:
+    spec:
+      chart: ceph-csi-drivers
+      version: 1.1.1
+      sourceRef:
+        kind: HelmRepository
+        name: ceph-csi-operator
+      interval: 24h
+  install:
+    crds: Create
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    operatorConfig:
+      namespace: rook-ceph
+      driverSpecDefaults:
+        imageSet:
+          name: rook-csi-operator-image-set-configmap
+        nodePlugin:
+          priorityClassName: system-node-critical
+        controllerPlugin:
+          priorityClassName: system-cluster-critical
+    drivers:
+      rbd:
+        enabled: true
+        name: rook-ceph.rbd.csi.ceph.com
+      cephfs:
+        enabled: false
+        name: rook-ceph.cephfs.csi.ceph.com
+      nfs:
+        enabled: false
+        name: rook-ceph.nfs.csi.ceph.com
+      nvmeof:
+        enabled: false
+        name: rook-ceph.nvmeof.csi.ceph.com
+  valuesFrom:
+    - kind: ConfigMap
+      name: ceph-csi-drivers-values
+      optional: true
+    - kind: Secret
+      name: ceph-csi-drivers-secret-values
+      optional: true
