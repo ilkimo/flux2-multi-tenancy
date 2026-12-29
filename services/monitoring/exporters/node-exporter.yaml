@@ -1,0 +1,35 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: node-exporter
+  namespace: monitoring
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: prometheus-node-exporter
+      version: 6.0.1
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-exporters
+      interval: 24h
+  install:
+    crds: Create
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: node-exporter
+    resources:
+      requests: { cpu: 25m, memory: 32Mi }
+      limits: { memory: 64Mi }
+  valuesFrom:
+    - kind: ConfigMap
+      name: node-exporter-values
+      optional: true
+    - kind: Secret
+      name: node-exporter-secret-values
+      optional: true

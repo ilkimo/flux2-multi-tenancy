@@ -1,0 +1,47 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-state-metrics
+  namespace: monitoring
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: kube-state-metrics
+      version: 9.2.0
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-exporters
+      interval: 24h
+  install:
+    crds: Create
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: kube-state-metrics
+    # No secrets or configmaps: it does not need to read them.
+    collectors:
+      - cronjobs
+      - daemonsets
+      - deployments
+      - jobs
+      - namespaces
+      - nodes
+      - persistentvolumeclaims
+      - persistentvolumes
+      - pods
+      - statefulsets
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+      limits: { memory: 256Mi }
+  valuesFrom:
+    - kind: ConfigMap
+      name: kube-state-metrics-values
+      optional: true
+    - kind: Secret
+      name: kube-state-metrics-secret-values
+      optional: true

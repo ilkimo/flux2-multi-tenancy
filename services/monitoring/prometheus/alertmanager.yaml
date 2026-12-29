@@ -1,0 +1,76 @@
+# The receivers `notify` and `heartbeat` are defined in private-captain. More
+# channels (email, Slack) go in the same `notify` receiver.
+# Expects the Secret alertmanager-secrets.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: alertmanager
+      version: 2.6.0
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+      interval: 24h
+  install:
+    crds: Create
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: alertmanager
+    automountServiceAccountToken: false
+    # Silences are lost when the pod is replaced.
+    persistence: { enabled: false }
+    # Without the reloader, a new config restarts the pod.
+    configmapReload: { enabled: false }
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 128Mi }
+    extraSecretMounts:
+      - name: secrets
+        mountPath: /etc/alertmanager-secrets
+        secretName: alertmanager-secrets
+        readOnly: true
+    templates:
+      telegram.tmpl: |-
+        {{ define "atlas.telegram" -}}
+        {{ range .Alerts -}}
+        {{ if eq .Status "resolved" }}✅{{ else if eq .Labels.severity "critical" }}🔴{{ else }}🟠{{ end }} <b>{{ .Labels.cluster }}</b> · {{ .Annotations.summary }}
+        {{ end -}}
+        {{ end }}
+    config:
+      route:
+        receiver: notify
+        group_by: [alertname, cluster]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 12h
+        routes:
+          - matchers: [alertname = "Watchdog"]
+            receiver: heartbeat
+            group_wait: 0s
+            group_interval: 1m
+            repeat_interval: 5m
+      inhibit_rules:
+        - source_matchers: [severity = "critical"]
+          target_matchers: [severity = "warning"]
+          equal: [alertname, cluster, instance, device, name]
+        # A node that is down explains its other alerts.
+        - source_matchers: [alertname = "NodeDown"]
+          target_matchers: [alertname != "NodeDown"]
+          equal: [cluster, instance]
+  valuesFrom:
+    - kind: ConfigMap
+      name: alertmanager-values
+      optional: true
+    - kind: Secret
+      name: alertmanager-secret-values
+      optional: true

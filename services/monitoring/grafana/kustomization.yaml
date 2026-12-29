@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - repository.yaml
+  - release.yaml
+# ceph/: from Ceph v20.2.4, monitoring/ceph-mixin (LGPL). nodes/: "Node Exporter Full"
+# from rfmoz/grafana-dashboards (Apache 2.0).
+configMapGenerator:
+  - name: grafana-dashboards-atlas
+    files:
+      - dashboards/atlas/overview.json
+  - name: grafana-dashboards-ceph
+    files:
+      - dashboards/ceph/ceph-cluster-advanced.json
+      - dashboards/ceph/osds-overview.json
+      - dashboards/ceph/pool-overview.json
+  - name: grafana-dashboards-nodes
+    files:
+      - dashboards/nodes/node-exporter-full.json
+generatorOptions:
+  disableNameSuffixHash: true

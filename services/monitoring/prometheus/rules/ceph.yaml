@@ -1,0 +1,54 @@
+# HEALTH_WARN alone never alerts: each health check does, except the expected ones.
+groups:
+  - name: ceph
+    rules:
+      - alert: CephOsdDown
+        expr: ceph_osd_up == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Ceph {{ $labels.ceph_daemon }} is down: data has one copy only"
+      - alert: CephError
+        expr: ceph_health_status == 2
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Ceph is in HEALTH_ERR"
+      - alert: CephMonMissing
+        expr: count by (cluster) (ceph_mon_quorum_status == 1) < 3
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Only {{ $value }} Ceph monitors of 3 are in quorum"
+      - alert: CephPoolFilling
+        expr: |
+          ceph_pool_stored / (ceph_pool_stored + ceph_pool_max_avail)
+            * on (cluster, pool_id) group_left (name) ceph_pool_metadata > 0.7
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Ceph pool {{ $labels.name }} is {{ $value | humanizePercentage }} full"
+      - alert: CephPoolFilling
+        expr: |
+          ceph_pool_stored / (ceph_pool_stored + ceph_pool_max_avail)
+            * on (cluster, pool_id) group_left (name) ceph_pool_metadata > 0.8
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Ceph pool {{ $labels.name }} is {{ $value | humanizePercentage }} full"
+      - alert: CephPoolFullSoon
+        expr: |
+          predict_linear(ceph_pool_max_avail[2d], 5 * 86400)
+            * on (cluster, pool_id) group_left (name) ceph_pool_metadata < 0
+        for: 6h
+        labels: { severity: warning }
+        annotations:
+          summary: "Ceph pool {{ $labels.name }} will be full within 5 days"
+      # Expected until the CSI keys move to aes256k; then remove the exceptions.
+      - alert: CephHealthCheck
+        expr: |
+          ceph_health_detail{name!~"AUTH_INSECURE_(KEYS_ALLOWED|KEYS_CREATABLE|CLIENT_KEY_TYPE|ROTATING_SERVICE_KEY_TYPE)"} == 1
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Ceph reports {{ $labels.name }}"

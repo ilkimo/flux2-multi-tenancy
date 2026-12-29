@@ -1,0 +1,40 @@
+groups:
+  - name: nodes
+    rules:
+      - alert: NodeDown
+        expr: up{job="node-exporter"} == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} does not answer"
+      - alert: NodeNotReady
+        expr: kube_node_status_condition{condition="Ready", status="true"} == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Kubernetes reports {{ $labels.node }} as not ready"
+      # By device: btrfs subvolumes repeat the same disk.
+      - alert: DiskFilling
+        expr: |
+          max by (cluster, instance, device) (
+            1 - node_filesystem_avail_bytes{fstype=~"btrfs|ext4|xfs|vfat"} / node_filesystem_size_bytes
+          ) > 0.85
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: disk {{ $labels.device }} is {{ $value | humanizePercentage }} full"
+      - alert: DiskFilling
+        expr: |
+          max by (cluster, instance, device) (
+            1 - node_filesystem_avail_bytes{fstype=~"btrfs|ext4|xfs|vfat"} / node_filesystem_size_bytes
+          ) > 0.95
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }}: disk {{ $labels.device }} is {{ $value | humanizePercentage }} full"
+      - alert: MemoryFull
+        expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.9
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: memory {{ $value | humanizePercentage }} used"

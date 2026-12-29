@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - repository.yaml
+  - release.yaml
+  - alertmanager.yaml
+configMapGenerator:
+  - name: prometheus-rules
+    files:
+      - rules/ceph.yaml
+      - rules/kubernetes.yaml
+      - rules/monitoring.yaml
+      - rules/nodes.yaml
+# Prometheus reloads by itself when the files change.
+generatorOptions:
+  disableNameSuffixHash: true

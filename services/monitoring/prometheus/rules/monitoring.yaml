@@ -1,0 +1,29 @@
+groups:
+  - name: monitoring
+    rules:
+      # Always firing: Alertmanager turns it into the heartbeat.
+      - alert: Watchdog
+        expr: vector(1)
+        labels: { severity: none }
+        annotations:
+          summary: Alerting works
+      - alert: TargetDown
+        expr: up{job!="node-exporter"} == 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "No metrics from {{ $labels.job }} on {{ $labels.instance }}"
+      - alert: MetricsLost
+        expr: |
+          sum by (cluster) (increase(otelcol_exporter_send_failed_metric_points[1h])) > 0
+          or
+          sum by (cluster) (increase(otelcol_exporter_enqueue_failed_metric_points[1h])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "The collector lost {{ $value | humanize }} samples in the last hour"
+      - alert: CertificateExpiring
+        expr: min by (cluster, http_url) (httpcheck_tls_cert_remaining) < 30 * 86400
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: "The certificate of {{ $labels.http_url }} expires in {{ $value | humanizeDuration }}"

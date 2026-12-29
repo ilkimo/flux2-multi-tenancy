@@ -1,0 +1,107 @@
+# Stores the other cluster's metrics and runs the alert rules on them.
+# Expects the Secrets prometheus-web (web.yml: TLS files and password hashes) and
+# monitoring-tls. Volume, retentionSize, memory, Service and the file
+# `cluster-rules.yaml` come from private-captain.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: prometheus
+  namespace: monitoring
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: prometheus
+      version: 31.3.3
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+      interval: 24h
+  install:
+    crds: Create
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    # Separate releases, or not used.
+    alertmanager: { enabled: false }
+    kube-state-metrics: { enabled: false }
+    prometheus-node-exporter: { enabled: false }
+    prometheus-pushgateway: { enabled: false }
+    # Nothing to scrape here: the other cluster's collector sends the data.
+    scrapeConfigs:
+      prometheus: { enabled: false }
+      kubernetes-api-servers: { enabled: false }
+      kubernetes-nodes: { enabled: false }
+      kubernetes-nodes-cadvisor: { enabled: false }
+      kubernetes-service-endpoints: { enabled: false }
+      kubernetes-service-endpoints-slow: { enabled: false }
+      prometheus-pushgateway: { enabled: false }
+      kubernetes-services: { enabled: false }
+      kubernetes-pods: { enabled: false }
+      kubernetes-pods-slow: { enabled: false }
+    rbac: { create: false }
+    configmapReload:
+      prometheus: { enabled: false }
+    server:
+      fullnameOverride: prometheus
+      automountServiceAccountToken: false
+      # Not a StatefulSet: Kubernetes never moves its pods off a dead node by itself.
+      strategy:
+        type: Recreate
+      # Moves after 1 minute, not 5, when its node dies.
+      tolerations:
+        - { key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 60 }
+        - { key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 60 }
+      retention: 90d
+      extraFlags:
+        - web.enable-otlp-receiver
+        - config.auto-reload
+      extraArgs:
+        web.config.file: /etc/prometheus-web/web.yml
+      # Its HTTP endpoints all need the password.
+      tcpSocketProbeEnabled: true
+      startupProbe:
+        enabled: true
+        failureThreshold: 60
+      extraSecretMounts:
+        - name: web
+          mountPath: /etc/prometheus-web
+          secretName: prometheus-web
+          readOnly: true
+        - name: tls
+          mountPath: /etc/prometheus-tls
+          secretName: monitoring-tls
+          readOnly: true
+      extraConfigmapMounts:
+        - name: rules
+          mountPath: /etc/prometheus-rules
+          configMap: prometheus-rules
+          readOnly: true
+      alertmanagers:
+        - dns_sd_configs:
+            - names: [alertmanager-headless.monitoring.svc]
+              type: A
+              port: 9093
+      tsdb:
+        # Accepts what a collector buffered during an outage.
+        out_of_order_time_window: 24h
+      otlp:
+        # Keeps the original names, which Ceph's dashboards and rules expect.
+        translation_strategy: UnderscoreEscapingWithoutSuffixes
+        promote_resource_attributes: [cluster]
+    serverFiles:
+      prometheus.yml:
+        rule_files:
+          - /etc/prometheus-rules/*.yaml
+          - /etc/config/cluster-rules.yaml
+  valuesFrom:
+    - kind: ConfigMap
+      name: prometheus-values
+      optional: true
+    - kind: Secret
+      name: prometheus-secret-values
+      optional: true
