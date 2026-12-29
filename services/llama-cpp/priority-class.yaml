@@ -1,0 +1,7 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: best-effort
+value: -1000
+preemptionPolicy: Never
+description: First to be evicted when the node runs low on memory.

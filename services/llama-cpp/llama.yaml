@@ -1,0 +1,136 @@
+# Best effort: runs only while the node has memory to spare, and is evicted first.
+# Expects a ConfigMap llama-config (MODEL_FILE, MIN_AVAILABLE_GIB, any LLAMA_ARG_*) and a
+# Secret llama-api-keys with key api-keys: one key per line, # for comments.
+apiVersion: v1
+kind: Service
+metadata:
+  name: llama
+spec:
+  selector:
+    app.kubernetes.io/name: llama
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llama-scripts
+data:
+  enough-memory.sh: |
+    while read -r name kib _; do
+      if [ "$name" = MemAvailable: ]; then
+        [ "$kib" -ge $((MIN_AVAILABLE_GIB * 1024 * 1024)) ]
+        exit
+      fi
+    done < /proc/meminfo
+    exit 1
+  start.sh: |
+    until [ -f "/models/$MODEL_FILE" ] && sh /scripts/enough-memory.sh; do
+      echo "Waiting for the model file and $MIN_AVAILABLE_GIB GiB of available memory"
+      sleep 30
+    done
+    exec /app/llama-server --model "/models/$MODEL_FILE" "$@"
+  # Asleep and short of memory counts as not ready: a request would load the model again.
+  ready.sh: |
+    curl -sf -m 3 -o /dev/null http://127.0.0.1:8080/health || exit 1
+    key=$(grep -v '^#' /keys/api-keys | head -n 1)
+    props=$(curl -sf -m 3 -H "Authorization: Bearer $key" http://127.0.0.1:8080/props) || exit 1
+    case "$props" in
+      *'"is_sleeping":true'*) sh /scripts/enough-memory.sh ;;
+    esac
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llama
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: llama
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: llama
+    spec:
+      priorityClassName: best-effort
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        supplementalGroups: [303] # render
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: llama
+          image: ghcr.io/ggml-org/llama.cpp@sha256:7b9d34b28eec989a7495b07d865b5268d55087c781453a221d6e818a9b2f9773
+          command: [/bin/sh, /scripts/start.sh]
+          args:
+            # llama.cpp does not accept --option=value.
+            - --gpu-layers
+            - all
+            - --fit # fail instead of quietly falling back to the CPU
+            - "off"
+            - --parallel
+            - "1"
+            - --cache-ram
+            - "0"
+            - --reasoning
+            - "off"
+            - --sleep-idle-seconds
+            - "600"
+            - --api-key-file
+            - /keys/api-keys
+            - --no-ui
+            - --no-slots
+          env:
+            - { name: HOME, value: /tmp }
+          envFrom:
+            - configMapRef:
+                name: llama-config
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            exec:
+              command: [/bin/sh, /scripts/ready.sh]
+            periodSeconds: 10
+            timeoutSeconds: 8
+          resources:
+            # No CPU or memory here, not even a limit: Kubernetes would stop treating it as
+            # BestEffort and restart it while memory is still low.
+            limits: { devic.es/dri: 1 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: models
+              mountPath: /models
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: keys
+              mountPath: /keys
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: llama-models
+        - name: scripts
+          configMap:
+            name: llama-scripts
+        - name: keys
+          secret:
+            secretName: llama-api-keys
+        - name: tmp
+          emptyDir: {}
