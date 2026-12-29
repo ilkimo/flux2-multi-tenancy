@@ -1,8 +1,8 @@
 {
-  "uid": "atlas-subvolumes",
+  "uid": "nodes-subvolumes",
   "title": "Subvolumes and folders",
   "tags": [
-    "atlas"
+    "nodes"
   ],
   "timezone": "browser",
   "schemaVersion": 41,

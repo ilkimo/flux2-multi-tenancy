@@ -11,7 +11,6 @@ configMapGenerator:
     files:
       - dashboards/atlas/overview.json
       - dashboards/atlas/services.json
-      - dashboards/atlas/subvolumes.json
   - name: grafana-dashboards-ceph
     files:
       - dashboards/ceph/ceph-cluster-advanced.json
@@ -20,5 +19,6 @@ configMapGenerator:
   - name: grafana-dashboards-nodes
     files:
       - dashboards/nodes/node-exporter-full.json
+      - dashboards/nodes/subvolumes.json
 generatorOptions:
   disableNameSuffixHash: true
