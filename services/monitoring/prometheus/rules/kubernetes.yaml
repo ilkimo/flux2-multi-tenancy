@@ -16,7 +16,10 @@ groups:
         annotations:
           summary: "{{ $labels.namespace }}/{{ $labels.pod }} cannot start"
       - alert: VolumeFilling
-        expr: kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.1
+        # Raw block volumes (Ceph's OSDs) report 0 used and 0 available: not measured.
+        expr: |
+          kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.1
+            and kubelet_volume_stats_used_bytes > 0
         for: 15m
         labels: { severity: warning }
         annotations:
