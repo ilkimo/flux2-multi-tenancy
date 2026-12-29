@@ -83,7 +83,7 @@ spec:
             - --reasoning
             - "off"
             - --sleep-idle-seconds
-            - "600"
+            - "300"
             - --api-key-file
             - /keys/api-keys
             - --no-ui
