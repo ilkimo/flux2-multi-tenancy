@@ -1,8 +1,9 @@
+# cluster="desktop": computers that are often off, with rules of their own at the end.
 groups:
   - name: nodes
     rules:
       - alert: NodeDown
-        expr: up{job="node-exporter"} == 0
+        expr: up{job="node-exporter", cluster!="desktop"} == 0
         for: 5m
         labels: { severity: critical }
         annotations:
@@ -17,7 +18,7 @@ groups:
       - alert: DiskFilling
         expr: |
           max by (cluster, instance, device) (
-            1 - node_filesystem_avail_bytes{fstype=~"btrfs|ext4|xfs|vfat"} / node_filesystem_size_bytes
+            1 - node_filesystem_avail_bytes{cluster!="desktop", fstype=~"btrfs|ext4|xfs|vfat"} / node_filesystem_size_bytes
           ) > 0.85
         for: 15m
         labels: { severity: warning }
@@ -26,14 +27,14 @@ groups:
       - alert: DiskFilling
         expr: |
           max by (cluster, instance, device) (
-            1 - node_filesystem_avail_bytes{fstype=~"btrfs|ext4|xfs|vfat"} / node_filesystem_size_bytes
+            1 - node_filesystem_avail_bytes{cluster!="desktop", fstype=~"btrfs|ext4|xfs|vfat"} / node_filesystem_size_bytes
           ) > 0.95
         for: 5m
         labels: { severity: critical }
         annotations:
           summary: "{{ $labels.instance }}: disk {{ $labels.device }} is {{ $value | humanizePercentage }} full"
       - alert: MemoryFull
-        expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.9
+        expr: 1 - node_memory_MemAvailable_bytes{cluster!="desktop"} / node_memory_MemTotal_bytes > 0.9
         for: 15m
         labels: { severity: warning }
         annotations:
@@ -51,8 +52,26 @@ groups:
         annotations:
           summary: "{{ $labels.instance }}: {{ $labels.subvolume }} is at {{ $value | humanizePercentage }} of its limit"
       - alert: HostMetricsStale
-        expr: time() - node_textfile_mtime_seconds > 3600 or node_textfile_scrape_error == 1
+        expr: time() - node_textfile_mtime_seconds{cluster!="desktop"} > 3600 or node_textfile_scrape_error == 1
         for: 15m
         labels: { severity: warning }
         annotations:
           summary: "{{ $labels.instance }}: the host's own metrics are not updated"
+      - alert: DesktopDiskFilling
+        expr: |
+          min by (cluster, instance, device) (
+            node_filesystem_avail_bytes{cluster="desktop", fstype=~"btrfs|ext4|xfs"}
+          ) < 20e9
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: only {{ $value | humanize }}B free on {{ $labels.device }}"
+      - alert: DesktopDiskFilling
+        expr: |
+          min by (cluster, instance, device) (
+            node_filesystem_avail_bytes{cluster="desktop", fstype=~"btrfs|ext4|xfs"}
+          ) < 10e9
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }}: only {{ $value | humanize }}B free on {{ $labels.device }}"

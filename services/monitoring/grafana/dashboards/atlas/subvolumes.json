@@ -1,6 +1,6 @@
 {
   "uid": "atlas-subvolumes",
-  "title": "Subvolumes · Nitrobuilder",
+  "title": "Subvolumes and folders",
   "tags": [
     "atlas"
   ],
@@ -12,7 +12,32 @@
     "to": "now"
   },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "node",
+        "label": "Node",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "metrics-nitrobuilder"
+        },
+        "definition": "label_values({__name__=~\"host_(subvolume|folder)_used_bytes\"}, instance)",
+        "query": {
+          "query": "label_values({__name__=~\"host_(subvolume|folder)_used_bytes\"}, instance)",
+          "refId": "node"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": false,
+        "multi": false,
+        "current": {
+          "text": "nitrobuilder",
+          "value": "nitrobuilder"
+        },
+        "options": [],
+        "regex": ""
+      }
+    ]
   },
   "annotations": {
     "list": []
@@ -21,7 +46,7 @@
     {
       "id": 1,
       "type": "bargauge",
-      "title": "Space used by each subvolume",
+      "title": "Space used",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics-nitrobuilder"
@@ -280,6 +305,186 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/nix"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#73BF69"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/il_kimo"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF7EB6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/kimo_gamer"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/kimo_ites"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/vicky"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/vicky_ites"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1ABC9C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var/lib/docker"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FADE2A"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F2495C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "everything else"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#808080"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/sacha"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF7EB6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/persist"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var/log"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
           }
         ]
       },
@@ -298,8 +503,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sort_desc(max by (subvolume) (host_subvolume_used_bytes{cluster=\"nitrobuilder\"}))",
-          "legendFormat": "{{subvolume}}",
+          "expr": "sort_desc(max by (subvolume, folder) (host_subvolume_used_bytes{instance=\"$node\"} or host_folder_used_bytes{instance=\"$node\"}))",
+          "legendFormat": "{{subvolume}}{{folder}}",
           "datasource": {
             "type": "prometheus",
             "uid": "metrics-nitrobuilder"
@@ -366,7 +571,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (subvolume) (host_subvolume_used_bytes{cluster=\"nitrobuilder\"} / host_subvolume_limit_bytes)",
+          "expr": "max by (subvolume) (host_subvolume_used_bytes{instance=\"$node\"} / host_subvolume_limit_bytes)",
           "legendFormat": "{{subvolume}}",
           "datasource": {
             "type": "prometheus",
@@ -405,7 +610,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(node_filesystem_size_bytes{cluster=\"nitrobuilder\",fstype=\"btrfs\"} - node_filesystem_avail_bytes)",
+          "expr": "max(node_filesystem_size_bytes{instance=\"$node\",fstype=\"btrfs\"} - node_filesystem_avail_bytes)",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -419,7 +624,7 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "Sum of the subvolumes",
+      "title": "Sum of the list",
       "datasource": {
         "type": "prometheus",
         "uid": "metrics-nitrobuilder"
@@ -444,7 +649,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(max by (subvolume) (host_subvolume_used_bytes{cluster=\"nitrobuilder\"}))",
+          "expr": "sum(max by (subvolume, folder) (host_subvolume_used_bytes{instance=\"$node\"} or host_folder_used_bytes{instance=\"$node\"}))",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -472,26 +677,10 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "blue"
           },
-          "unit": "s",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1800
-              },
-              {
-                "color": "red",
-                "value": 3600
-              }
-            ]
-          }
+          "unit": "s"
         },
         "overrides": []
       },
@@ -499,7 +688,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "time() - max(node_textfile_mtime_seconds{cluster=\"nitrobuilder\",file=~\".*subvolumes.prom\"})",
+          "expr": "time() - max(node_textfile_mtime_seconds{instance=\"$node\",file=~\".*(subvolumes|folders).prom\"})",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -772,6 +961,186 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/nix"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#73BF69"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/il_kimo"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF7EB6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/kimo_gamer"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/kimo_ites"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/vicky"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/vicky_ites"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1ABC9C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var/lib/docker"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FADE2A"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F2495C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "everything else"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#808080"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/home/sacha"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF7EB6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/persist"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/var/log"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
           }
         ]
       },
@@ -794,8 +1163,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (subvolume) (host_subvolume_used_bytes{cluster=\"nitrobuilder\"})",
-          "legendFormat": "{{subvolume}}",
+          "expr": "max by (subvolume, folder) (host_subvolume_used_bytes{instance=\"$node\"} or host_folder_used_bytes{instance=\"$node\"})",
+          "legendFormat": "{{subvolume}}{{folder}}",
           "datasource": {
             "type": "prometheus",
             "uid": "metrics-nitrobuilder"
