@@ -2,7 +2,7 @@ groups:
   - name: kubernetes
     rules:
       - alert: PodRestarting
-        expr: increase(kube_pod_container_status_restarts_total[30m]) > 3
+        expr: round(increase(kube_pod_container_status_restarts_total[30m])) > 3
         labels: { severity: warning }
         annotations:
           summary: "{{ $labels.namespace }}/{{ $labels.pod }} restarted {{ $value | humanize }} times in 30 minutes"
