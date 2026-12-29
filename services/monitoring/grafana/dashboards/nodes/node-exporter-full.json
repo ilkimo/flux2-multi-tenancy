@@ -5822,7 +5822,7 @@
           "targets": [
             {
               "editorMode": "code",
-              "expr": "node_processes_state{instance=\"$node\",job=\"$job\"}",
+              "expr": "node_processes_state{instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "{{ state }}",
@@ -6045,7 +6045,7 @@
           "targets": [
             {
               "editorMode": "code",
-              "expr": "node_processes_pids{instance=\"$node\",job=\"$job\"}",
+              "expr": "node_processes_pids{instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Number of PIDs",
@@ -6054,7 +6054,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_processes_max_processes{instance=\"$node\",job=\"$job\"}",
+              "expr": "node_processes_max_processes{instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "PIDs limit",
@@ -6181,7 +6181,7 @@
           "targets": [
             {
               "editorMode": "code",
-              "expr": "node_processes_threads{instance=\"$node\",job=\"$job\"}",
+              "expr": "node_processes_threads{instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Allocated threads",
@@ -6190,7 +6190,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_processes_max_threads{instance=\"$node\",job=\"$job\"}",
+              "expr": "node_processes_max_threads{instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Threads limit",
@@ -8376,7 +8376,7 @@
           "targets": [
             {
               "editorMode": "code",
-              "expr": "node_systemd_units{instance=\"$node\",job=\"$job\",state=\"activating\"}",
+              "expr": "node_systemd_units{instance=\"$node\",job=\"node-exporter-slow\",state=\"activating\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Activating",
@@ -8385,7 +8385,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_systemd_units{instance=\"$node\",job=\"$job\",state=\"active\"}",
+              "expr": "node_systemd_units{instance=\"$node\",job=\"node-exporter-slow\",state=\"active\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Active",
@@ -8394,7 +8394,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_systemd_units{instance=\"$node\",job=\"$job\",state=\"deactivating\"}",
+              "expr": "node_systemd_units{instance=\"$node\",job=\"node-exporter-slow\",state=\"deactivating\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Deactivating",
@@ -8403,7 +8403,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_systemd_units{instance=\"$node\",job=\"$job\",state=\"failed\"}",
+              "expr": "node_systemd_units{instance=\"$node\",job=\"node-exporter-slow\",state=\"failed\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Failed",
@@ -8412,7 +8412,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_systemd_units{instance=\"$node\",job=\"$job\",state=\"inactive\"}",
+              "expr": "node_systemd_units{instance=\"$node\",job=\"node-exporter-slow\",state=\"inactive\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Inactive",
@@ -14437,7 +14437,7 @@
           "targets": [
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"established\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"established\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Established",
@@ -14446,7 +14446,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"fin_wait2\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"fin_wait2\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "FIN_WAIT2",
@@ -14455,7 +14455,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"listen\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"listen\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "Listen",
@@ -14464,7 +14464,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"time_wait\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"time_wait\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "TIME_WAIT",
@@ -14473,7 +14473,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"close_wait\", instance=\"$node\", job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"close_wait\", instance=\"$node\", job=\"node-exporter-slow\"}",
               "format": "time_series",
               "interval": "",
               "legendFormat": "CLOSE_WAIT",
@@ -14571,7 +14571,7 @@
           "targets": [
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"syn_sent\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"syn_sent\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "legendFormat": "SYN_SENT",
               "range": true,
@@ -14579,7 +14579,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"syn_recv\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"syn_recv\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "legendFormat": "SYN_RECV",
               "range": true,
@@ -14587,7 +14587,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"fin_wait1\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"fin_wait1\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "legendFormat": "FIN_WAIT1",
               "range": true,
@@ -14595,7 +14595,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"close\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"close\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "legendFormat": "CLOSE",
               "range": true,
@@ -14603,7 +14603,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"last_ack\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"last_ack\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "legendFormat": "LAST_ACK",
               "range": true,
@@ -14611,7 +14611,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"closing\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"closing\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "legendFormat": "CLOSING",
               "range": true,
@@ -14707,7 +14707,7 @@
           "targets": [
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"rx_queued_bytes\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"rx_queued_bytes\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "legendFormat": "RX Queued (waiting to be read)",
               "range": true,
@@ -14715,7 +14715,7 @@
             },
             {
               "editorMode": "code",
-              "expr": "node_tcp_connection_states{state=\"tx_queued_bytes\",instance=\"$node\",job=\"$job\"}",
+              "expr": "node_tcp_connection_states{state=\"tx_queued_bytes\",instance=\"$node\",job=\"node-exporter-slow\"}",
               "format": "time_series",
               "legendFormat": "TX Queued (waiting to be sent)",
               "range": true,

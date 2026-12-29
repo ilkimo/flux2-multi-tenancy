@@ -38,3 +38,21 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "{{ $labels.instance }}: memory {{ $value | humanizePercentage }} used"
+      - alert: ServiceFailed
+        expr: node_systemd_unit_state{state="failed"} == 1
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $labels.name }} failed"
+      - alert: SubvolumeFilling
+        expr: host_subvolume_used_bytes / host_subvolume_limit_bytes > 0.9
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $labels.subvolume }} is at {{ $value | humanizePercentage }} of its limit"
+      - alert: HostMetricsStale
+        expr: time() - node_textfile_mtime_seconds > 3600 or node_textfile_scrape_error == 1
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: the host's own metrics are not updated"

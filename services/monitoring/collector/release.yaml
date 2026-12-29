@@ -101,9 +101,10 @@ spec:
               scrape_timeout: 20s
             scrape_configs:
               - job_name: node-exporter
+                params: { "exclude[]": [systemd, processes, tcpstat] }
                 kubernetes_sd_configs:
                   - role: node
-                relabel_configs:
+                relabel_configs: &node-exporter
                   - source_labels: [__meta_kubernetes_node_address_InternalIP]
                     target_label: __address__
                     replacement: $$1:9100
@@ -112,6 +113,20 @@ spec:
                 metric_relabel_configs: &drop-runtime
                   - source_labels: [__name__]
                     regex: (go|process|promhttp)_.*
+                    action: drop
+              - job_name: node-exporter-slow
+                scrape_interval: 2m
+                params: { "collect[]": [systemd, processes, tcpstat] }
+                kubernetes_sd_configs:
+                  - role: node
+                relabel_configs: *node-exporter
+                metric_relabel_configs:
+                  - source_labels: [__name__]
+                    regex: node_systemd_unit(s|_state)|node_processes_.*|node_tcp_connection_states
+                    action: keep
+                  # Of the five states of each service, only "failed".
+                  - source_labels: [__name__, state]
+                    regex: node_systemd_unit_state;(activating|active|deactivating|inactive)
                     action: drop
               - job_name: kubelet
                 scheme: https

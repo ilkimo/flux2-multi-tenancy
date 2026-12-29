@@ -23,6 +23,17 @@ spec:
       retries: 3
   values:
     fullnameOverride: node-exporter
+    # The first three cost more, so the collector reads them less often.
+    extraArgs:
+      - --collector.systemd
+      - --collector.processes
+      - --collector.tcpstat
+      - --collector.systemd.unit-include=.+\.service
+      - --collector.textfile.directory=/var/lib/node-exporter
+    extraHostVolumeMounts:
+      - { name: dbus, hostPath: /run/dbus, mountPath: /var/run/dbus, readOnly: true }
+      # Optional metrics written by the host itself.
+      - { name: textfile, hostPath: /var/lib/node-exporter, type: DirectoryOrCreate, mountPath: /var/lib/node-exporter, readOnly: true }
     resources:
       requests: { cpu: 25m, memory: 32Mi }
       limits: { memory: 64Mi }

@@ -10,6 +10,8 @@ configMapGenerator:
   - name: grafana-dashboards-atlas
     files:
       - dashboards/atlas/overview.json
+      - dashboards/atlas/services.json
+      - dashboards/atlas/subvolumes.json
   - name: grafana-dashboards-ceph
     files:
       - dashboards/ceph/ceph-cluster-advanced.json
