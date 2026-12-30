@@ -610,7 +610,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(node_filesystem_size_bytes{instance=\"$node\",fstype=\"btrfs\"} - node_filesystem_avail_bytes)",
+          "expr": "max(node_filesystem_size_bytes{instance=\"$node\",fstype=~\"btrfs|ext4|xfs\"} - node_filesystem_avail_bytes)",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
