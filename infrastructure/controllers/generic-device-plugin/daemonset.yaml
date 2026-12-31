@@ -22,7 +22,8 @@ spec:
             - |
               name: dri
               groups:
-                - paths:
+                - count: 2 # llama and dory share the GPU
+                  paths:
                     - path: /dev/dri/renderD*
           resources:
             requests: { cpu: 10m, memory: 16Mi }

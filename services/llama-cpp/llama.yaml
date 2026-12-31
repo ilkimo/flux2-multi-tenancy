@@ -17,10 +17,11 @@ kind: ConfigMap
 metadata:
   name: llama-scripts
 data:
+  # Usage: enough-memory.sh [GiB], by default MIN_AVAILABLE_GIB.
   enough-memory.sh: |
     while read -r name kib _; do
       if [ "$name" = MemAvailable: ]; then
-        [ "$kib" -ge $((MIN_AVAILABLE_GIB * 1024 * 1024)) ]
+        [ "$kib" -ge $((${1:-$MIN_AVAILABLE_GIB} * 1024 * 1024)) ]
         exit
       fi
     done < /proc/meminfo
@@ -39,6 +40,18 @@ data:
     case "$props" in
       *'"is_sleeping":true'*) sh /scripts/enough-memory.sh ;;
     esac
+  # The kubelet does not see GPU memory, so its eviction comes too late: unload by restarting.
+  # Passes when no model is loaded, as a restart would free nothing.
+  alive.sh: |
+    sh /scripts/enough-memory.sh 3 && exit 0
+    key=$(grep -v '^#' /keys/api-keys | head -n 1)
+    props=$(curl -s -m 2 -H "Authorization: Bearer $key" http://127.0.0.1:8080/props)
+    [ $? -eq 7 ] && exit 0 # nothing listens yet: start.sh is waiting
+    case "$props" in
+      *'"is_sleeping":true'*) exit 0 ;;
+    esac
+    echo "Less than 3 GiB available, unloading the model"
+    exit 1
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -83,7 +96,7 @@ spec:
             - --reasoning
             - "off"
             - --sleep-idle-seconds
-            - "300"
+            - "180"
             - --api-key-file
             - /keys/api-keys
             - --no-ui
@@ -101,6 +114,13 @@ spec:
               command: [/bin/sh, /scripts/ready.sh]
             periodSeconds: 10
             timeoutSeconds: 8
+          livenessProbe:
+            exec:
+              command: [/bin/sh, /scripts/alive.sh]
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 2
+            terminationGracePeriodSeconds: 5
           resources:
             # No CPU or memory here, not even a limit: Kubernetes would stop treating it as
             # BestEffort and restart it while memory is still low.
